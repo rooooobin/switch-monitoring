@@ -4,7 +4,6 @@ package runner
 import (
 	"context"
 	"fmt"
-	"html"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -428,97 +427,12 @@ func (r *Runner) pollTelegramCommands(ctx context.Context) {
 					continue
 				}
 				r.handleIkuaiTelegram(ctx, client, chatIDStr, text, update.Message.Chat.ID)
-			} else if strings.HasPrefix(text, "/list_proxy") || strings.HasPrefix(text, "/set_proxy") || strings.HasPrefix(text, "/delay_proxy") {
+			} else if isMihomoCommand(text) {
 				if !r.isAuthorizedTelegramChat(update.Message.Chat.ID) {
 					slog.Warn("Received mihomo command from unauthorized telegram chat", "chat_id", update.Message.Chat.ID, "command", text)
 					continue
 				}
-				if r.cfg.Mihomo == nil || !r.cfg.Mihomo.Enabled || len(r.cfg.Mihomo.Instances) == 0 {
-					_ = client.SendMessage(ctx, chatIDStr, "⚠️ Mihomo integration is not enabled in config.")
-					continue
-				}
-
-				if strings.HasPrefix(text, "/delay_proxy") {
-					arg := strings.TrimSpace(strings.TrimPrefix(text, "/delay_proxy"))
-					if arg == "" {
-						_ = client.SendMessage(ctx, chatIDStr, "⚠️ Usage: /delay_proxy <proxy name>")
-						continue
-					}
-					testURL := r.cfg.Mihomo.LatencyTestURLOrDefault()
-					timeoutMS := r.cfg.Mihomo.LatencyTimeoutMSOrDefault()
-					var resultSb strings.Builder
-					for _, inst := range r.cfg.Mihomo.Instances {
-						m := adapter.NewMihomoClient(inst.APIBase, inst.Secret)
-						delay, err := m.GetProxyDelay(ctx, arg, testURL, timeoutMS)
-						if err != nil {
-							slog.Error("Mihomo delay test failed via Telegram", "chat_id", update.Message.Chat.ID, "instance", inst.Name, "proxy", arg, "error", err)
-							resultSb.WriteString(fmt.Sprintf("❌ <b>%s</b>: %s\n", html.EscapeString(inst.Name), html.EscapeString(err.Error())))
-							continue
-						}
-						if delay <= 0 {
-							resultSb.WriteString(fmt.Sprintf("⚠️ <b>%s</b>: <code>%s</code> — unreachable or failed (0 ms)\n", html.EscapeString(inst.Name), html.EscapeString(arg)))
-						} else {
-							slog.Info("Mihomo delay OK via Telegram", "chat_id", update.Message.Chat.ID, "instance", inst.Name, "proxy", arg, "delay_ms", delay)
-							resultSb.WriteString(fmt.Sprintf("✅ <b>%s</b>: <code>%s</code> → <b>%d ms</b>\n", html.EscapeString(inst.Name), html.EscapeString(arg), delay))
-						}
-					}
-					header := fmt.Sprintf("⏱ <b>Proxy delay</b>\n<code>%s</code>\n<i>timeout %d ms</i>\n\n", html.EscapeString(arg), timeoutMS)
-					_ = client.SendMessageHTML(ctx, chatIDStr, header+resultSb.String())
-				} else if strings.HasPrefix(text, "/list_proxy") {
-					var allSb strings.Builder
-					for i, inst := range r.cfg.Mihomo.Instances {
-						sel := inst.Selector
-						if sel == "" {
-							sel = "GLOBAL"
-						}
-						m := adapter.NewMihomoClient(inst.APIBase, inst.Secret)
-						proxies, err := m.GetProxies(ctx)
-						if err != nil {
-							allSb.WriteString(fmt.Sprintf("❌ <b>%s</b>: %v\n\n", inst.Name, err))
-							continue
-						}
-						p, ok := proxies[sel]
-						if !ok {
-							allSb.WriteString(fmt.Sprintf("❌ <b>%s</b>: No proxy group %q\n\n", inst.Name, sel))
-							continue
-						}
-						if len(p.All) == 0 {
-							allSb.WriteString(fmt.Sprintf("⚠️ <b>%s</b>: Group %q is type %s and has no selectable outbounds\n\n", inst.Name, sel, p.Type))
-							continue
-						}
-						if i > 0 {
-							allSb.WriteString("\n")
-						}
-						allSb.WriteString(fmt.Sprintf("🔌 <b>%s</b>\n<pre>group: %s (%s)\ncurrent: %s\n\n", inst.Name, sel, p.Type, p.Now))
-						for _, name := range p.All {
-							allSb.WriteString(fmt.Sprintf("  %s\n", name))
-						}
-						allSb.WriteString("</pre>")
-					}
-					_ = client.SendMessageHTML(ctx, chatIDStr, allSb.String())
-				} else if strings.HasPrefix(text, "/set_proxy") {
-					arg := strings.TrimSpace(strings.TrimPrefix(text, "/set_proxy"))
-					if arg == "" {
-						_ = client.SendMessage(ctx, chatIDStr, "⚠️ Usage: /set_proxy <outbound name> (use /list_proxy to see names)")
-						continue
-					}
-					var resultSb strings.Builder
-					for _, inst := range r.cfg.Mihomo.Instances {
-						sel := inst.Selector
-						if sel == "" {
-							sel = "GLOBAL"
-						}
-						m := adapter.NewMihomoClient(inst.APIBase, inst.Secret)
-						if err := m.SetSelector(ctx, sel, arg); err != nil {
-							slog.Error("Failed to switch Mihomo proxy via Telegram", "chat_id", update.Message.Chat.ID, "instance", inst.Name, "selector", sel, "target", arg, "error", err)
-							resultSb.WriteString(fmt.Sprintf("❌ <b>%s</b>: %v\n", inst.Name, err))
-						} else {
-							slog.Info("Successfully switched Mihomo proxy via Telegram", "chat_id", update.Message.Chat.ID, "instance", inst.Name, "selector", sel, "target", arg)
-							resultSb.WriteString(fmt.Sprintf("✅ <b>%s</b>: %s → %s\n", inst.Name, sel, arg))
-						}
-					}
-					_ = client.SendMessageHTML(ctx, chatIDStr, resultSb.String())
-				}
+				r.handleMihomoTelegram(ctx, client, chatIDStr, text, update.Message.Chat.ID)
 			} else if isLLMUsageCommand(text) {
 				if !r.isAuthorizedTelegramChat(update.Message.Chat.ID) {
 					slog.Warn("Received llm_usage command from unauthorized telegram chat", "chat_id", update.Message.Chat.ID, "command", text)

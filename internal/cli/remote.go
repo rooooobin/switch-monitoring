@@ -25,9 +25,11 @@ func PrintSubcommandHelp(w io.Writer) {
   switch-monitor ikuai edit-dnat <id> [name=<n>] [wan=<p>] [lan=<ip>] [lanport=<p>] [proto=<p>] [comment=<text>]
   switch-monitor ikuai del-dnat <id> [id...]
 
-  switch-monitor mihomo list-proxy
-  switch-monitor mihomo set-proxy <outbound-name>
-  switch-monitor mihomo delay-proxy <proxy-name>
+  switch-monitor mihomo list-proxy [target]
+  switch-monitor mihomo set-proxy <outbound-name> [target]
+  switch-monitor mihomo delay-proxy <proxy-name> [target]
+                                  # target = all | 1-based index | alias
+                                  # (omit = all instances)
 
   switch-monitor xiaodu status
   switch-monitor xiaodu volume <0-100>
@@ -249,7 +251,13 @@ func dnatEditSpecFromArgs(args []string) (adapter.DNATRuleSpec, error) {
 	return spec, nil
 }
 
-// RunMihomo handles: list-proxy | set-proxy <outbound>
+// RunMihomo handles: list-proxy [target] | set-proxy <outbound> [target] |
+// delay-proxy <proxy> [target].
+//
+// target is "all" (the default, for backwards compatibility), a 1-based index,
+// or an instance alias/name — see config.ResolveMihomoTarget. Scoping exists so
+// one proxy device (e.g. the iKuai sing-box) can be switched without touching
+// the others.
 func RunMihomo(ctx context.Context, cfg *config.MonitorConfig, args []string) error {
 	if cfg.Mihomo == nil || !cfg.Mihomo.Enabled || len(cfg.Mihomo.Instances) == 0 {
 		slog.Error("CLI mihomo: integration disabled or no instances")
@@ -259,106 +267,133 @@ func RunMihomo(ctx context.Context, cfg *config.MonitorConfig, args []string) er
 		slog.Error("CLI mihomo: missing subcommand")
 		return fmt.Errorf("mihomo: expected subcommand (list-proxy, set-proxy, delay-proxy)")
 	}
-	slog.Info("CLI mihomo command", "subcommand", args[0], "args", args[1:], "instance_count", len(cfg.Mihomo.Instances))
+	instances := cfg.Mihomo.Instances
+	slog.Info("CLI mihomo command", "subcommand", args[0], "args", args[1:], "instance_count", len(instances))
 
 	switch args[0] {
 	case "list-proxy":
-		for i, inst := range cfg.Mihomo.Instances {
-			sel := inst.Selector
-			if sel == "" {
-				sel = "GLOBAL"
+		targets, err := config.ResolveMihomoTarget(instances, strings.Join(args[1:], " "))
+		if err != nil {
+			return err
+		}
+		for i, idx := range targets {
+			inst := instances[idx]
+			sel := inst.SelectorOrDefault()
+			m, err := newCLIMihomoClient(inst)
+			if err != nil {
+				fmt.Printf("%s: error: %v\n\n", inst.Label(), err)
+				continue
 			}
-			m := adapter.NewMihomoClient(inst.APIBase, inst.Secret)
-			slog.Info("CLI mihomo list-proxy instance", "instance", inst.Name, "api_base", inst.APIBase, "selector", sel)
+			slog.Info("CLI mihomo list-proxy instance", "instance", inst.Label(), "api_base", inst.APIBase, "selector", sel)
 			proxies, err := m.GetProxies(ctx)
 			if err != nil {
-				slog.Error("CLI mihomo list-proxy failed", "instance", inst.Name, "err", err)
-				fmt.Printf("%s: error: %v\n\n", inst.Name, err)
+				slog.Error("CLI mihomo list-proxy failed", "instance", inst.Label(), "err", err)
+				fmt.Printf("%s: error: %v\n\n", inst.Label(), err)
 				continue
 			}
 			p, ok := proxies[sel]
 			if !ok {
-				slog.Warn("CLI mihomo: selector not in /proxies", "instance", inst.Name, "selector", sel)
-				fmt.Printf("%s: no proxy group %q\n\n", inst.Name, sel)
+				fmt.Printf("%s: no proxy group %q\n\n", inst.Label(), sel)
 				continue
 			}
 			if len(p.All) == 0 {
-				slog.Warn("CLI mihomo: empty selector group", "instance", inst.Name, "selector", sel, "type", p.Type)
-				fmt.Printf("%s: group %q is type %s and has no selectable outbounds\n\n", inst.Name, sel, p.Type)
+				fmt.Printf("%s: group %q is type %s and has no selectable outbounds\n\n", inst.Label(), sel, p.Type)
 				continue
 			}
 			if i > 0 {
 				fmt.Println()
 			}
-			fmt.Printf("%s\n", inst.Name)
+			fmt.Printf("%s (target %d)\n", inst.Label(), idx+1)
 			fmt.Printf("  group: %s (%s)\n", sel, p.Type)
 			fmt.Printf("  current: %s\n", p.Now)
 			fmt.Println("  outbounds:")
 			for _, name := range p.All {
 				fmt.Printf("    %s\n", name)
 			}
-			slog.Info("CLI mihomo list-proxy instance OK", "instance", inst.Name, "outbound_count", len(p.All), "current", p.Now)
 		}
-		slog.Info("CLI mihomo: list-proxy done")
+		slog.Info("CLI mihomo: list-proxy done", "instances", len(targets))
 		return nil
 
 	case "set-proxy":
 		if len(args) < 2 {
 			slog.Error("CLI mihomo set-proxy: missing outbound name")
-			return fmt.Errorf("set-proxy: missing outbound name (use: mihomo set-proxy <name>)")
+			return fmt.Errorf("set-proxy: usage: mihomo set-proxy <outbound> [target]; targets: %s", config.MihomoTargets(instances))
 		}
-		arg := strings.TrimSpace(strings.Join(args[1:], " "))
-		if arg == "" {
+		outbound, target, err := runner.ParseSetProxyArgs(instances, args[1:])
+		if err != nil {
 			slog.Error("CLI mihomo set-proxy: empty outbound name")
 			return fmt.Errorf("set-proxy: outbound name is empty")
 		}
-		slog.Info("CLI mihomo set-proxy", "outbound", arg)
-		for _, inst := range cfg.Mihomo.Instances {
-			sel := inst.Selector
-			if sel == "" {
-				sel = "GLOBAL"
-			}
-			m := adapter.NewMihomoClient(inst.APIBase, inst.Secret)
-			slog.Info("CLI mihomo set-proxy instance", "instance", inst.Name, "api_base", inst.APIBase, "selector", sel, "outbound", arg)
-			if err := m.SetSelector(ctx, sel, arg); err != nil {
-				slog.Error("CLI mihomo set-proxy failed", "instance", inst.Name, "selector", sel, "outbound", arg, "err", err)
-				fmt.Printf("%s: %v\n", inst.Name, err)
-			} else {
-				fmt.Printf("%s: %s → %s\n", inst.Name, sel, arg)
-				slog.Info("CLI mihomo set-proxy instance OK", "instance", inst.Name, "selector", sel, "outbound", arg)
+		// A trailing token shaped like a target but resolving to nothing is
+		// reported as a target problem, before any instance is contacted.
+		if target == "" {
+			if last := args[len(args)-1]; len(args) >= 3 && runner.LooksLikeTarget(instances, last) {
+				return fmt.Errorf("set-proxy: unknown target %q; targets: %s (omit for all)", last, config.MihomoTargets(instances))
 			}
 		}
-		slog.Info("CLI mihomo: set-proxy done", "outbound", arg)
+		targets, err := config.ResolveMihomoTarget(instances, target)
+		if err != nil {
+			return fmt.Errorf("set-proxy: %w", err)
+		}
+		slog.Info("CLI mihomo set-proxy", "outbound", outbound, "target", target, "instance_count", len(targets))
+
+		results := runner.SwitchMihomoInstances(ctx, instances, targets, outbound)
+		var failed int
+		for _, res := range results {
+			switch {
+			case res.Err != nil:
+				failed++
+				slog.Error("CLI mihomo set-proxy failed", "instance", res.Label, "group", res.Group, "outbound", outbound, "err", res.Err)
+				fmt.Printf("%s: %v\n", res.Label, res.Err)
+			case !res.Changed:
+				fmt.Printf("%s: %s already on %s (unchanged)\n", res.Label, res.Group, res.Outbound)
+			default:
+				slog.Info("CLI mihomo set-proxy instance OK", "instance", res.Label, "group", res.Group, "outbound", res.Outbound, "previous", res.Previous)
+				fmt.Printf("%s: %s → %s\n", res.Label, res.Group, res.Outbound)
+			}
+		}
+		slog.Info("CLI mihomo: set-proxy done", "outbound", outbound, "failed", failed, "total", len(results))
+		if failed > 0 {
+			return fmt.Errorf("set-proxy: %d of %d instance(s) failed", failed, len(results))
+		}
 		return nil
 
 	case "delay-proxy":
 		if len(args) < 2 {
 			slog.Error("CLI mihomo delay-proxy: missing proxy name")
-			return fmt.Errorf("delay-proxy: missing proxy name (use: mihomo delay-proxy <name>)")
+			return fmt.Errorf("delay-proxy: usage: mihomo delay-proxy <proxy> [target]; targets: %s", config.MihomoTargets(instances))
 		}
-		name := strings.TrimSpace(strings.Join(args[1:], " "))
+		// The trailing token is only a target when it resolves; node names may
+		// contain spaces.
+		name, target := runner.SplitTrailingTarget(instances, args[1:])
 		if name == "" {
 			slog.Error("CLI mihomo delay-proxy: empty proxy name")
 			return fmt.Errorf("delay-proxy: proxy name is empty")
 		}
+		targets, err := config.ResolveMihomoTarget(instances, target)
+		if err != nil {
+			return fmt.Errorf("delay-proxy: %w", err)
+		}
 		testURL := cfg.Mihomo.LatencyTestURLOrDefault()
 		timeoutMS := cfg.Mihomo.LatencyTimeoutMSOrDefault()
-		slog.Info("CLI mihomo delay-proxy", "proxy", name, "test_url", testURL, "timeout_ms", timeoutMS)
-		for _, inst := range cfg.Mihomo.Instances {
-			m := adapter.NewMihomoClient(inst.APIBase, inst.Secret)
-			slog.Info("CLI mihomo delay-proxy instance", "instance", inst.Name, "api_base", inst.APIBase)
+		slog.Info("CLI mihomo delay-proxy", "proxy", name, "target", target, "test_url", testURL, "timeout_ms", timeoutMS)
+		for _, idx := range targets {
+			inst := instances[idx]
+			m, err := newCLIMihomoClient(inst)
+			if err != nil {
+				fmt.Printf("%s: error: %v\n", inst.Label(), err)
+				continue
+			}
 			delay, err := m.GetProxyDelay(ctx, name, testURL, timeoutMS)
 			if err != nil {
-				slog.Error("CLI mihomo delay-proxy failed", "instance", inst.Name, "proxy", name, "err", err)
-				fmt.Printf("%s: error: %v\n", inst.Name, err)
+				slog.Error("CLI mihomo delay-proxy failed", "instance", inst.Label(), "proxy", name, "err", err)
+				fmt.Printf("%s: error: %v\n", inst.Label(), err)
 				continue
 			}
 			if delay <= 0 {
-				fmt.Printf("%s: %s — unreachable or failed (0 ms)\n", inst.Name, name)
-				slog.Warn("CLI mihomo delay-proxy zero", "instance", inst.Name, "proxy", name)
+				fmt.Printf("%s: %s — unreachable or failed (0 ms)\n", inst.Label(), name)
 			} else {
-				fmt.Printf("%s: %s → %d ms\n", inst.Name, name, delay)
-				slog.Info("CLI mihomo delay-proxy OK", "instance", inst.Name, "proxy", name, "delay_ms", delay)
+				fmt.Printf("%s: %s → %d ms\n", inst.Label(), name, delay)
 			}
 		}
 		slog.Info("CLI mihomo: delay-proxy done", "proxy", name)
@@ -368,6 +403,15 @@ func RunMihomo(ctx context.Context, cfg *config.MonitorConfig, args []string) er
 		slog.Error("CLI mihomo: unknown subcommand", "subcommand", args[0])
 		return fmt.Errorf("unknown mihomo subcommand %q", args[0])
 	}
+}
+
+// newCLIMihomoClient resolves secret_file before building the client.
+func newCLIMihomoClient(inst config.MihomoInstance) (*adapter.MihomoClient, error) {
+	secret, err := inst.SecretOrDefault()
+	if err != nil {
+		return nil, err
+	}
+	return adapter.NewMihomoClient(inst.APIBase, secret), nil
 }
 
 // RunLLM handles: usage | deepseek | bailian

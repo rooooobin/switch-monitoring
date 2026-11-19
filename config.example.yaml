@@ -199,8 +199,8 @@ xiaodu:
     notify_telegram: false    # mirror exchanges into Telegram
 
 # Local Mihomo (Clash Meta) external-controller — Telegram:
-#   /list_proxy, /set_proxy, /delay_proxy
-# CLI: mihomo list-proxy | set-proxy | delay-proxy
+#   /list_proxy [target], /set_proxy <outbound> [target], /delay_proxy <proxy>
+# CLI: mihomo list-proxy [target] | set-proxy <outbound> [target] | delay-proxy <proxy>
 mihomo:
   enabled: false
   # Optional: probe URL and API timeout (ms) for
@@ -208,14 +208,23 @@ mihomo:
   #   and delay-proxy)
   # latency_test_url: "http://www.gstatic.com/generate_204"
   # latency_timeout_ms: 5000
-  # You can specify multiple mihomo instances. /set_proxy will
-  #   apply the change to ALL instances.
+  # Multiple instances = multiple proxy devices on the LAN.
+  #   /set_proxy <outbound>            → every instance (default)
+  #   /set_proxy <outbound> <target>   → only that device
+  # target = "all" | 1-based index | alias | name | api_base host.
+  #   An unknown target is an error, never a silent "all", so a
+  #   typo cannot flip every device. Each instance is validated
+  #   first: the outbound must exist in its own selector group,
+  #   which matters because node names differ between hosts.
   instances:
     - name: "Main Gateway"
+      alias: "main"          # the short name used as <target>
       api_base: "http://127.0.0.1:9090"
       secret: ""
+      # secret_file: "/etc/mihomo/api-secret"  # keeps the secret out of this file
       selector: "GLOBAL"
     # - name: "Secondary Gateway"
+    #   alias: "secondary"
     #   api_base: "http://192.168.2.1:9090"
     #   secret: "my_secret"
     #   selector: "PROXY"

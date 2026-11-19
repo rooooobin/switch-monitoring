@@ -89,8 +89,8 @@ switch-monitor --config config.yaml ikuai enable-dnat <id>
 switch-monitor --config config.yaml ikuai add-dnat <name> <wan_port> <lan_addr> <lan_port> [tcp|udp|tcp+udp] [comment...]
 switch-monitor --config config.yaml ikuai edit-dnat <id> wan=8080 comment="new comment"
 switch-monitor --config config.yaml ikuai del-dnat <id> [id...]
-switch-monitor --config config.yaml mihomo list-proxy
-switch-monitor --config config.yaml mihomo set-proxy <name>
+switch-monitor --config config.yaml mihomo list-proxy [target]
+switch-monitor --config config.yaml mihomo set-proxy <name> [target]
 switch-monitor --config config.yaml xiaodu status
 switch-monitor --config config.yaml xiaodu tts "你好"
 switch-monitor --config config.yaml xiaodu probe
@@ -171,8 +171,8 @@ Commands are only accepted from `chat_id`s listed in `telegram.recipients`.
 | `/edit_dnat <id> [name=] [wan=] [lan=] [lanport=] [proto=] [comment=]` | Change only the fields you pass |
 | `/del_dnat <id> [id...]` | Ask to delete rule(s); confirm with `/del_dnat_confirm <id> ...` |
 | `/dnat_help` | Show iKuai command syntax |
-| `/list_proxy` | List Mihomo selector outbounds |
-| `/set_proxy <name>` | Switch Mihomo selector to `<name>` |
+| `/list_proxy [target]` | List Mihomo selector outbounds |
+| `/set_proxy <name> [target]` | Switch Mihomo selector to `<name>`; `target` limits it to one device |
 | `/delay_proxy <name>` | Test proxy latency (ms) |
 | `/xiaodu_status` | Xiaodu speaker status (volume, playback, DuerOS config) |
 | `/xiaodu_volume <0-100>` | Set Xiaodu volume |
@@ -203,7 +203,7 @@ dnat_help - Show iKuai port mapping command usage
 enable_dnat - Enable an iKuai port mapping rule (use: /enable_dnat <id>)
 disable_dnat - Disable an iKuai port mapping rule (use: /disable_dnat <id>)
 list_proxy - List Mihomo selector outbounds
-set_proxy - Switch Mihomo selector (use: /set_proxy <name>)
+set_proxy - Switch Mihomo selector (use: /set_proxy <name> [target])
 delay_proxy - Test proxy latency in ms (use: /delay_proxy <name>)
 xiaodu_status - Xiaodu speaker status (volume, playback, DuerOS config)
 xiaodu_volume - Set Xiaodu volume (use: /xiaodu_volume <0-100>)
@@ -297,21 +297,41 @@ iKuai's own limits (verified against 4.0.x):
 
 ### Mihomo (Clash Meta)
 
-You can configure multiple Mihomo instances (or the same instance multiple times with different selectors) to change proxies across your network simultaneously.
+You can configure multiple Mihomo instances — one per proxy device on the LAN (e.g. an iKuai sing-box container, an R2S mihomo, a Surface mihomo). `/set_proxy` switches **all** of them by default; add a target to switch **one** device without touching the others.
+
+```text
+/set_proxy hk-hy2             # every instance (old behaviour)
+/set_proxy hk-hy2 ikuai       # only the instance whose alias/name/index is ikuai
+/set_proxy hk-hy2 2           # by 1-based index
+/set_proxy hk-hy2 all         # explicit all
+/list_proxy /list_proxy ikuai
+```
+
+A target may be `all`, a 1-based index, the instance `alias`, its `name` (or slug, so
+`R2S Gateway` also answers to `r2s`), or its `api_base` host. **An unknown target is an error,
+never a silent "all"** — a typo cannot flip every device on the network.
+
+Each targeted instance is validated first: the outbound must exist in that instance's own
+selector group. This matters because node names differ between hosts (one device may have
+`kr1s`, another only `kr1-trojan`), so a switch that succeeds on one and fails on another is
+reported per instance instead of looking like a blanket success.
 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `mihomo.enabled` | `false` | Enable Mihomo API integration |
 | `mihomo.instances[].name` | `mihomo` | Friendly name for the instance/group |
+| `mihomo.instances[].alias` | — | Short name used as the `/set_proxy` target |
 | `mihomo.instances[].api_base` | `http://127.0.0.1:9090` | The external-controller URL |
 | `mihomo.instances[].secret` | — | The secret for the API, if configured |
+| `mihomo.instances[].secret_file` | — | Read the secret from a file instead (wins over `secret`); a missing file is an error, not an unauthenticated request |
 | `mihomo.instances[].selector` | `GLOBAL` | The name of the Proxy Group/Selector you want to control |
 | `mihomo.latency_test_url` | gstatic 204 | Probe URL for `/delay_proxy` |
 | `mihomo.latency_timeout_ms` | `5000` | Delay test timeout (ms) |
 
 *A legacy single-instance config under `mihomo` directly is also supported.*
 
-CLI: `mihomo list-proxy`, `mihomo set-proxy <name>`, `mihomo delay-proxy <name>`
+CLI: `mihomo list-proxy [target]`, `mihomo set-proxy <outbound> [target]`, `mihomo delay-proxy <proxy>`.
+The CLI exits non-zero when any targeted instance fails, so a scripted switch cannot pass silently.
 
 ### Xiaodu Smart Speaker
 

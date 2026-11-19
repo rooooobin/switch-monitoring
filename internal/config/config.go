@@ -165,10 +165,42 @@ func (x *XiaoduConfig) PortOrDefault() int {
 
 // MihomoInstance holds settings for a single Mihomo external-controller API.
 type MihomoInstance struct {
-	Name     string `yaml:"name"`
-	APIBase  string `yaml:"api_base"` // e.g. http://127.0.0.1:9090
-	Secret   string `yaml:"secret"`   // optional; matches mihomo secret
+	Name    string `yaml:"name"`
+	APIBase string `yaml:"api_base"` // e.g. http://127.0.0.1:9090
+	Secret  string `yaml:"secret"`   // optional; matches mihomo secret
+	// SecretFile holds the secret in a file instead of the config (e.g.
+	// /etc/mihomo/api-secret). Use it when the controller requires auth but the
+	// config must not embed the credential. Takes precedence over Secret.
+	SecretFile string `yaml:"secret_file"`
+	// Alias is the short name used to address this instance from /set_proxy and
+	// the CLI (e.g. "ikuai", "surface"). Optional; derived from Name otherwise.
+	Alias    string `yaml:"alias"`
 	Selector string `yaml:"selector"` // proxy group name to switch via Telegram; empty = GLOBAL
+}
+
+// SelectorOrDefault returns the configured proxy group or GLOBAL.
+func (i MihomoInstance) SelectorOrDefault() string {
+	if strings.TrimSpace(i.Selector) == "" {
+		return "GLOBAL"
+	}
+	return strings.TrimSpace(i.Selector)
+}
+
+// Tags returns every name that can address this instance: the configured alias
+// and the display name (plus its slug form, so "iKuai Gateway" answers to
+// ikuai-gateway). Matching is case-insensitive; see ResolveMihomoTarget.
+func (i MihomoInstance) Tags() []string {
+	tags := make([]string, 0, 3)
+	if a := strings.TrimSpace(i.Alias); a != "" {
+		tags = append(tags, a)
+	}
+	if n := strings.TrimSpace(i.Name); n != "" {
+		tags = append(tags, n)
+		if slug := slugify(n); slug != "" && !strings.EqualFold(slug, n) {
+			tags = append(tags, slug)
+		}
+	}
+	return tags
 }
 
 // MihomoConfig holds settings for the local Mihomo (Clash Meta) external-controller API.
@@ -348,14 +380,18 @@ type rawYAML struct {
 		LatencyTestURL   string `yaml:"latency_test_url"`
 		LatencyTimeoutMS int    `yaml:"latency_timeout_ms"`
 		// legacy single config
-		APIBase   string `yaml:"api_base"`
-		Secret    string `yaml:"secret"`
-		Selector  string `yaml:"selector"`
-		Instances []struct {
-			Name     string `yaml:"name"`
-			APIBase  string `yaml:"api_base"`
-			Secret   string `yaml:"secret"`
-			Selector string `yaml:"selector"`
+		APIBase    string `yaml:"api_base"`
+		Secret     string `yaml:"secret"`
+		SecretFile string `yaml:"secret_file"`
+		Alias      string `yaml:"alias"`
+		Selector   string `yaml:"selector"`
+		Instances  []struct {
+			Name       string `yaml:"name"`
+			APIBase    string `yaml:"api_base"`
+			Secret     string `yaml:"secret"`
+			SecretFile string `yaml:"secret_file"`
+			Alias      string `yaml:"alias"`
+			Selector   string `yaml:"selector"`
 		} `yaml:"instances"`
 	} `yaml:"mihomo"`
 	LLMUsage *struct {
@@ -608,20 +644,24 @@ func LoadConfig(path string) (*MonitorConfig, error) {
 					name = "mihomo"
 				}
 				cfg.Mihomo.Instances = append(cfg.Mihomo.Instances, MihomoInstance{
-					Name:     name,
-					APIBase:  strings.TrimSpace(inst.APIBase),
-					Secret:   strings.TrimSpace(inst.Secret),
-					Selector: strings.TrimSpace(inst.Selector),
+					Name:       name,
+					APIBase:    strings.TrimSpace(inst.APIBase),
+					Secret:     strings.TrimSpace(inst.Secret),
+					SecretFile: strings.TrimSpace(inst.SecretFile),
+					Alias:      strings.TrimSpace(inst.Alias),
+					Selector:   strings.TrimSpace(inst.Selector),
 				})
 			}
 		}
 		// Fallback to legacy fields if instances list is empty
 		if len(cfg.Mihomo.Instances) == 0 && strings.TrimSpace(raw.Mihomo.APIBase) != "" {
 			cfg.Mihomo.Instances = append(cfg.Mihomo.Instances, MihomoInstance{
-				Name:     "default",
-				APIBase:  strings.TrimSpace(raw.Mihomo.APIBase),
-				Secret:   strings.TrimSpace(raw.Mihomo.Secret),
-				Selector: strings.TrimSpace(raw.Mihomo.Selector),
+				Name:       "default",
+				APIBase:    strings.TrimSpace(raw.Mihomo.APIBase),
+				Secret:     strings.TrimSpace(raw.Mihomo.Secret),
+				SecretFile: strings.TrimSpace(raw.Mihomo.SecretFile),
+				Alias:      strings.TrimSpace(raw.Mihomo.Alias),
+				Selector:   strings.TrimSpace(raw.Mihomo.Selector),
 			})
 		}
 	}

@@ -304,7 +304,8 @@ You can configure multiple Mihomo instances — one per proxy device on the LAN 
 /set_proxy hk-hy2 ikuai       # only the instance whose alias/name/index is ikuai
 /set_proxy hk-hy2 2           # by 1-based index
 /set_proxy hk-hy2 all         # explicit all
-/list_proxy /list_proxy ikuai
+/list_proxy                   # every instance
+/list_proxy ikuai             # just one
 ```
 
 A target may be `all`, a 1-based index, the instance `alias`, its `name` (or slug, so
@@ -329,6 +330,21 @@ reported per instance instead of looking like a blanket success.
 | `mihomo.latency_timeout_ms` | `5000` | Delay test timeout (ms) |
 
 *A legacy single-instance config under `mihomo` directly is also supported.*
+
+**Reaching a controller from another host.** mihomo binds `external-controller` to `127.0.0.1:9090`
+by default, so a bot running on one machine cannot see a proxy on another. Set
+`external-controller: 0.0.0.0:9090` on the remote proxy, set a `secret` there, and allow the
+port only from the bot's address:
+
+```bash
+# on the proxy host
+sudo sed -i 's/^external-controller: 127.0.0.1:9090/external-controller: 0.0.0.0:9090/' /etc/mihomo/config.yaml
+sudo systemctl restart mihomo
+sudo ufw allow from <bot-host-ip> to any port 9090 proto tcp
+```
+
+Then add that proxy as an instance with its `secret`. An instance that cannot be reached shows up
+as `❌ <alias>: ...` in `/list_proxy`, so a missing device is visible rather than silently absent.
 
 CLI: `mihomo list-proxy [target]`, `mihomo set-proxy <outbound> [target]`, `mihomo delay-proxy <proxy>`.
 The CLI exits non-zero when any targeted instance fails, so a scripted switch cannot pass silently.

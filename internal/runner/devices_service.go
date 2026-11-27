@@ -171,16 +171,28 @@ func resolveDisplayName(d *deviceView) {
 	case d.DHCPHostname != "":
 		d.DisplayName = d.DHCPHostname
 		d.NameSource = "DHCP 主机名"
-	case d.ClientModel != "":
+	case isIdentifiedName(d.ClientModel):
 		d.DisplayName = d.ClientModel
 		d.NameSource = "iKuai 识别"
-	case d.ClientVendor != "":
+	case isIdentifiedName(d.ClientVendor):
 		d.DisplayName = d.ClientVendor
 		d.NameSource = "iKuai 识别"
 	default:
 		d.DisplayName = "未知设备"
 		d.NameSource = ""
 	}
+}
+
+// isIdentifiedName reports whether an iKuai vendor/model string carries real
+// information. The router returns the literal "Unknown" (and similar
+// placeholders) when its fingerprint library has no match; showing that as a
+// device name would look like an identified device.
+func isIdentifiedName(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "", "unknown", "--", "-", "n/a":
+		return false
+	}
+	return true
 }
 
 // applyBlockState computes Blocked/BlockSource from the ACL (blacklist mode only).

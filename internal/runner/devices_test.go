@@ -418,6 +418,22 @@ func TestResolveTarget_NamePriority(t *testing.T) {
 	if v := snap.byMAC["98:5f:d3:00:00:77"]; v.DisplayName != "未知设备" || v.NameSource != "" {
 		t.Fatalf("unknown: %+v", v)
 	}
+	// iKuai's own placeholder "Unknown" (seen live for several devices with no
+	// fingerprint match) must not be presented as an identified name.
+	rt.devs = []adapter.LanDevice{
+		{MAC: "98:5f:d3:00:00:78", IP: "192.168.2.78", ClientVendor: "Unknown", ClientModel: ""},
+		{MAC: "98:5f:d3:00:00:79", IP: "192.168.2.79", ClientVendor: "Apple", ClientModel: " Unknown "},
+	}
+	snap, _ = loadSnapshot(rt, &snapshotConfig{loc: testLoc})
+	if v := snap.byMAC["98:5f:d3:00:00:78"]; v.DisplayName != "未知设备" || v.NameSource != "" {
+		t.Fatalf("placeholder vendor must not become a name: %+v", v)
+	}
+	if v := snap.byMAC["98:5f:d3:00:00:79"]; v.DisplayName != "Apple" || v.NameSource != "iKuai 识别" {
+		t.Fatalf("real vendor should be used when model is a placeholder: %+v", v)
+	}
+	if isIdentifiedName("Unknown") || isIdentifiedName("--") || isIdentifiedName("  ") || !isIdentifiedName("Apple") {
+		t.Fatal("isIdentifiedName")
+	}
 }
 
 // ─── duration parsing ────────────────────────────────────────────────────────

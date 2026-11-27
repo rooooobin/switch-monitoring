@@ -37,7 +37,8 @@ func NewIkuaiClient(url, username, password string) (*IkuaiClient, error) {
 		username: username,
 		password: password,
 		client: &http.Client{
-			Jar: jar,
+			Timeout: 20 * time.Second,
+			Jar:     jar,
 			Transport: &http.Transport{
 				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 			},

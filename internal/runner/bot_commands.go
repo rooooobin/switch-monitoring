@@ -11,7 +11,7 @@ import (
 // TelegramCommands is the bot command menu registered with setMyCommands and
 // shown in the README as a BotFather /setcommands block.
 //
-// Keep the order stable: DNAT commands are grouped, then proxy, xiaodu, LLM.
+// Keep the order stable: DNAT commands are grouped, then devices, proxy, xiaodu, LLM.
 // Telegram requires lowercase names (a-z, 0-9, underscore, max 32 chars) and
 // descriptions of at most 256 characters.
 func TelegramCommands() []telegram.BotCommand {
@@ -25,6 +25,13 @@ func TelegramCommands() []telegram.BotCommand {
 		{Command: "dnat_help", Description: "Show iKuai port mapping command usage"},
 		{Command: "enable_dnat", Description: "Enable an iKuai port mapping rule (use: /enable_dnat <id>)"},
 		{Command: "disable_dnat", Description: "Disable an iKuai port mapping rule (use: /disable_dnat <id>)"},
+		{Command: "devices", Description: "局域网设备列表（可加关键词：/devices tv），按今日流量排序，可点击查看详情"},
+		{Command: "device", Description: "设备详情：名称、IP、MAC、流量、在线时长、断网状态（用法：/device <名称|IP|MAC>）"},
+		{Command: "device_block", Description: "断网（用法：/device_block <设备> [30m|2h|22:30]，不带时长为永久）"},
+		{Command: "device_unblock", Description: "恢复联网（用法：/device_unblock <设备>）"},
+		{Command: "device_rename", Description: "改名，写入 iKuai 终端名称管理（用法：/device_rename <设备> <新名称>）"},
+		{Command: "device_blocked", Description: "已断网设备列表（含离线），可一键恢复"},
+		{Command: "device_help", Description: "局域网设备管理用法说明"},
 		{Command: "list_proxy", Description: "List Mihomo selector outbounds (optionally: /list_proxy <target>)"},
 		{Command: "set_proxy", Description: "Switch Mihomo selector (use: /set_proxy <name> [target]; omit target for all)"},
 		{Command: "delay_proxy", Description: "Test proxy latency in ms (use: /delay_proxy <name>)"},

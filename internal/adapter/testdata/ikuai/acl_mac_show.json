@@ -1,0 +1,189 @@
+{
+ "code": 0,
+ "message": "Success",
+ "results": {
+  "data": [
+   {
+    "comment": "",
+    "termname": "机顶盒",
+    "mac": "18:71:92:82:82:97",
+    "id": 1,
+    "enabled": "no",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_1",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "音箱",
+    "mac": "88:a8:35:72:ff:28",
+    "id": 2,
+    "enabled": "no",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_2",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "手机",
+    "mac": "60:0f:1d:31:7b:19",
+    "id": 3,
+    "enabled": "yes",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_3",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "盒子",
+    "mac": "00:e0:9d:e3:34:6d",
+    "id": 4,
+    "enabled": "yes",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_4",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "手机2",
+    "mac": "16:b4:49:02:3e:a9",
+    "id": 5,
+    "enabled": "no",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_5",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "笔记本",
+    "mac": "14:7d:96:58:79:74",
+    "id": 6,
+    "enabled": "yes",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_6",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "笔记本3",
+    "mac": "e4:62:7d:5b:9c:28",
+    "id": 7,
+    "enabled": "no",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_7",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "游戏机",
+    "mac": "c4:f6:f6:4d:e9:71",
+    "id": 8,
+    "enabled": "no",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_8",
+    "expires": 0
+   },
+   {
+    "comment": "",
+    "termname": "笔记本2020",
+    "mac": "a6:5a:3f:9b:94:77",
+    "id": 9,
+    "enabled": "yes",
+    "time": {
+     "custom": [
+      {
+       "type": "weekly",
+       "start_time": "00:00",
+       "end_time": "23:59",
+       "weekdays": "1234567"
+      }
+     ],
+     "object": {}
+    },
+    "tagname": "BL_9",
+    "expires": 0
+   }
+  ],
+  "total": 9
+ }
+}

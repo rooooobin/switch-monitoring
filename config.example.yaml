@@ -107,6 +107,37 @@ ikuai:
   username: "admin"
   password: "your_password"
 
+  # LAN device monitoring + management (终端监控 / MAC 访问控制 / 终端名称管理).
+  # Telegram: /devices, /device, /device_block, /device_unblock,
+  #           /device_rename, /device_blocked, /device_help
+  # CLI:      ikuai devices | device | device-block | device-unblock |
+  #           device-rename | device-blocked | device-alert-test
+  # Blocking uses iKuai's MAC 访问控制 blacklist; it cuts internet
+  # access only (LAN traffic is unaffected). Replies and pushes are
+  # in Chinese. Requires ikuai.enabled as well. Hot-reloadable.
+  devices:
+    enabled: false
+    # Push a 🆕 message the first time an unknown MAC shows up in
+    # the terminal table (one push per MAC, with block/rename buttons).
+    new_device_alert: true
+    # Background poll period in seconds: timed-block expiry and new-device
+    # detection. Values below 15 are treated as 15.
+    poll_interval_seconds: 60
+    # Known-device file for new-device detection. Defaults to
+    # <log_dir>/ikuai_known_devices.json. Written only when a new device
+    # appears (atomic temp-file + rename, mode 0600). If it is missing the
+    # first round records every MAC the router already knows without pushing.
+    state_file: ""
+    # Timezone for displayed times and for the HH:MM block-duration syntax.
+    # Must be a valid IANA name (e.g. Asia/Shanghai); empty = system local.
+    timezone: "Asia/Shanghai"
+    # Devices that can never be blocked: MAC addresses or IPv4 addresses.
+    # The host running switch-monitor is always protected automatically.
+    protected: []
+    # protected:
+    #   - "aa:bb:cc:dd:ee:ff"   # by MAC
+    #   - 192.168.1.50          # by IP
+
 # Xiaodu smart speaker — Telegram: /xiaodu_status, /xiaodu_tts,
 #   /xiaodu_probe, ...
 # CLI: xiaodu status | tts | say | probe | bduss-check | ...

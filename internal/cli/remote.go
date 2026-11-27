@@ -23,7 +23,17 @@ func PrintSubcommandHelp(w io.Writer) {
   switch-monitor ikuai disable-dnat <id>
   switch-monitor ikuai add-dnat <name> <wan_port> <lan_addr> <lan_port> [proto] [comment...]
   switch-monitor ikuai edit-dnat <id> [name=<n>] [wan=<p>] [lan=<ip>] [lanport=<p>] [proto=<p>] [comment=<text>]
-  switch-monitor ikuai del-dnat <id> [id...]
+	switch-monitor ikuai del-dnat <id> [id...]
+  switch-monitor ikuai devices [keyword]
+                                  # LAN devices from iKuai 终端监控, sorted by today's traffic
+  switch-monitor ikuai device <name|ip|mac>
+  switch-monitor ikuai device-block <name|ip|mac> [30m|2h|22:30]
+                                  # no duration = permanent; HH:MM = until that clock time
+  switch-monitor ikuai device-unblock <name|ip|mac>
+  switch-monitor ikuai device-rename <name|ip|mac> <new-name>
+  switch-monitor ikuai device-blocked
+  switch-monitor ikuai device-alert-test <name|ip|mac>
+                                  # send a (test) new-device push with buttons
 
   switch-monitor mihomo list-proxy [target]
   switch-monitor mihomo set-proxy <outbound-name> [target]
@@ -60,15 +70,19 @@ Mihomo delay uses latency_test_url and latency_timeout_ms from config when set.
 }
 
 // RunIkuai handles: list-dnat | enable-dnat <id> | disable-dnat <id> |
-// add-dnat | edit-dnat | del-dnat
-func RunIkuai(_ context.Context, cfg *config.MonitorConfig, args []string) error {
+// add-dnat | edit-dnat | del-dnat | devices | device | device-block |
+// device-unblock | device-rename | device-blocked | device-alert-test
+func RunIkuai(ctx context.Context, cfg *config.MonitorConfig, args []string) error {
 	if cfg.Ikuai == nil || !cfg.Ikuai.Enabled {
 		slog.Error("CLI ikuai: integration disabled in config")
 		return fmt.Errorf("ikuai is not enabled in config")
 	}
 	if len(args) < 1 {
 		slog.Error("CLI ikuai: missing subcommand")
-		return fmt.Errorf("ikuai: expected subcommand (list-dnat, enable-dnat, disable-dnat, add-dnat, edit-dnat, del-dnat)")
+		return fmt.Errorf("ikuai: expected subcommand (list-dnat, enable-dnat, disable-dnat, add-dnat, edit-dnat, del-dnat, devices, device, device-block, device-unblock, device-rename, device-blocked, device-alert-test)")
+	}
+	if isDeviceSubcommand(args[0]) {
+		return runIkuaiDevices(ctx, cfg, args)
 	}
 	slog.Info("CLI ikuai command", "subcommand", args[0], "args", args[1:], "router_base", cfg.Ikuai.URL)
 

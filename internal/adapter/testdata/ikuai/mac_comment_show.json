@@ -1,0 +1,459 @@
+{
+ "code": 0,
+ "message": "Success",
+ "results": {
+  "data": [
+   {
+    "id": 1,
+    "mac": "18:71:92:82:82:97",
+    "comment": "android-xxxx-iptv,机顶盒机顶盒-历史终端记录",
+    "tagname": "Android-IPTV"
+   },
+   {
+    "id": 2,
+    "mac": "88:a8:35:72:ff:28",
+    "comment": "Xiaodu-AudioSpeaker,百度小度智能音箱-IPx.x.x.x",
+    "tagname": "小度音箱"
+   },
+   {
+    "id": 3,
+    "mac": "60:0f:1d:31:7b:19",
+    "comment": "手机,Apple-iPhone-6-历史终端记录",
+    "tagname": "iPhone6"
+   },
+   {
+    "id": 4,
+    "mac": "00:e0:9d:e3:34:6d",
+    "comment": "MiBOX3-14e1f8e087c948fd,盒子MiBOX3-历史终端记录",
+    "tagname": "小米盒子"
+   },
+   {
+    "id": 5,
+    "mac": "16:b4:49:02:3e:a9",
+    "comment": "手机2,Apple-iPhone-11-历史终端记录",
+    "tagname": "iphone11"
+   },
+   {
+    "id": 6,
+    "mac": "14:7d:96:58:79:74",
+    "comment": "笔记本,Apple-MacBook-Pro-历史终端记录",
+    "tagname": "mbp"
+   },
+   {
+    "id": 7,
+    "mac": "d2:af:24:93:ae:b8",
+    "comment": "学而思学习机,学而思学习机-TALIH-PD2-学习平板-IPx.x.x.x",
+    "tagname": "学而思学习机"
+   },
+   {
+    "id": 8,
+    "mac": "e6:cd:0e:df:41:0b",
+    "comment": "图手表,儿童电话手表-历史终端记录",
+    "tagname": "图手表"
+   },
+   {
+    "id": 9,
+    "mac": "fa:5f:52:8f:1e:5e",
+    "comment": "公司笔记本,公司配发MacBook-Pro-历史终端记录",
+    "tagname": "公司mbp"
+   },
+   {
+    "id": 10,
+    "mac": "02:aa:55:13:3f:aa",
+    "comment": "shadowsocks,代理容器节点-历史终端记录",
+    "tagname": "shadowsocks"
+   },
+   {
+    "id": 11,
+    "mac": "58:a9:51:2b:06:2c",
+    "comment": "厅ap,客厅无线AP-历史终端记录",
+    "tagname": "厅ap"
+   },
+   {
+    "id": 12,
+    "mac": "a4:9f:9b:38:61:43",
+    "comment": "Nintendo-Switch,任天堂Switch游戏机-IPx.x.x.x",
+    "tagname": "Switch"
+   },
+   {
+    "id": 13,
+    "mac": "2e:ad:64:16:a4:ea",
+    "comment": "手机2-pro-max,Apple-iPhone11ProMax-历史终端记录",
+    "tagname": "iPhone11ProMax"
+   },
+   {
+    "id": 14,
+    "mac": "e2:7d:f2:f4:7d:14",
+    "comment": "iphone14-pro-max,Apple-iPhone14ProMax-历史终端记录",
+    "tagname": "iPhone14ProMax"
+   },
+   {
+    "id": 15,
+    "mac": "98:05:5b:66:2f:cf",
+    "comment": "摄像头,萤石CS-C6c-监控摄像头-序列号K77468010-IPx.x.x.x",
+    "tagname": "萤石C6c"
+   },
+   {
+    "id": 16,
+    "mac": "52:63:25:3f:b3:21",
+    "comment": "妈子手机,家人手机-历史终端记录",
+    "tagname": "妈子手机"
+   },
+   {
+    "id": 17,
+    "mac": "f2:49:28:9e:c2:e5",
+    "comment": "笔记本2020,Apple-MacBook-Pro-2020-历史终端记录",
+    "tagname": "mbp2020"
+   },
+   {
+    "id": 18,
+    "mac": "56:18:f9:45:15:f5",
+    "comment": "手机2-pro-max,Apple-iPhone11ProMax-历史终端记录",
+    "tagname": "iPhone11ProMax"
+   },
+   {
+    "id": 19,
+    "mac": "80:75:ac:0a:d3:8c",
+    "comment": "图图房间AP,儿童房无线AP-历史终端记录",
+    "tagname": "图图房间AP"
+   },
+   {
+    "id": 20,
+    "mac": "7e:c9:58:d2:9d:80",
+    "comment": "Iphone13,Apple-iPhone-13-历史终端记录",
+    "tagname": "Iphone13"
+   },
+   {
+    "id": 21,
+    "mac": "9e:87:22:50:55:51",
+    "comment": "MBP-M1,Apple-MacBook-Pro-M1-历史终端记录",
+    "tagname": "MBP-M1"
+   },
+   {
+    "id": 22,
+    "mac": "da:60:df:74:93:0d",
+    "comment": "Iphone-11PM,Apple-iPhone-11-Pro-Max-历史终端记录",
+    "tagname": "Iphone-11PM"
+   },
+   {
+    "id": 23,
+    "mac": "46:72:43:3d:95:c1",
+    "comment": "Iphone-14PM,Apple-iPhone-14-Pro-Max-历史终端记录",
+    "tagname": "Iphone-14PM"
+   },
+   {
+    "id": 24,
+    "mac": "c4:f6:f6:4d:e9:71",
+    "comment": "游戏机,微软Xbox-游戏主机-IPx.x.x.x",
+    "tagname": "xbox"
+   },
+   {
+    "id": 25,
+    "mac": "e4:62:7d:5b:9c:28",
+    "comment": "笔记本3,联想ThinkPad-T460-笔记本-主机名datutu-黄老板工作机",
+    "tagname": "Thinkpad"
+   },
+   {
+    "id": 26,
+    "mac": "a6:5a:3f:9b:94:77",
+    "comment": "笔记本2020,Apple-MacBook-Pro-2020-历史终端记录",
+    "tagname": "mbp2020"
+   },
+   {
+    "id": 27,
+    "mac": "f6:76:10:a6:99:7e",
+    "comment": "shadowsocks代理节点-位于r2s容器-IPx.x.x.x",
+    "tagname": "shadowsocks"
+   },
+   {
+    "id": 28,
+    "mac": "82:14:e5:98:4e:de",
+    "comment": "Apple-MacBook-Pro-M1-历史终端记录",
+    "tagname": "mbp-m1"
+   },
+   {
+    "id": 29,
+    "mac": "ea:89:e0:67:b8:cb",
+    "comment": "Apple-iPhone-11-Pro-Max-历史终端记录",
+    "tagname": "iphone-11pm"
+   },
+   {
+    "id": 30,
+    "mac": "76:33:f3:c4:05:01",
+    "comment": "Apple-iPhone-16-Pro-Max-历史终端记录",
+    "tagname": "iphone-16pm"
+   },
+   {
+    "id": 31,
+    "mac": "f6:a5:63:9d:b4:d1",
+    "comment": "Apple-iPhone-14-Pro-Max-历史终端记录",
+    "tagname": "14pm"
+   },
+   {
+    "id": 32,
+    "mac": "14:7a:c4:3c:26:e5",
+    "comment": "LG智能滚筒洗衣机-LG-Innotek-WiFi模组-主机名iot-device-1",
+    "tagname": "LG洗衣机"
+   },
+   {
+    "id": 33,
+    "mac": "4a:d9:c4:69:b1:93",
+    "comment": "Apple-iPhone/iPad-移动设备-私有随机MAC-IPx.x.x.x",
+    "tagname": "Apple手机-162"
+   },
+   {
+    "id": 34,
+    "mac": "16:ec:1a:ed:24:11",
+    "comment": "Apple-Mac-电脑-NetBIOS名MAC-MH439K69XW-私有随机MAC",
+    "tagname": "Apple-Mac-163"
+   },
+   {
+    "id": 35,
+    "mac": "ac:93:e3:67:b4:da",
+    "comment": "海尔智家联网家电-海尔U+平台-主机名uplus-haier-0128-0f8e-v6-sapbz",
+    "tagname": "海尔智家"
+   },
+   {
+    "id": 36,
+    "mac": "f4:8f:29:e5:db:89",
+    "comment": "TP-Link-TL-XDR3050易展版-无线路由AP-IPx.x.x.x",
+    "tagname": "AP161-TPLink"
+   },
+   {
+    "id": 37,
+    "mac": "d4:25:0e:17:26:44",
+    "comment": "美的空调-WiFi联网机型-设备码midea_ac_0558-IPx.x.x.x",
+    "tagname": "美的空调"
+   },
+   {
+    "id": 38,
+    "mac": "ce:61:6f:cf:d7:0e",
+    "comment": "nanopi-r2s-微型服务器-Armbian-跑mihomo代理与Alist-WebDAV",
+    "tagname": "nanopi-r2s"
+   },
+   {
+    "id": 39,
+    "mac": "08:d0:6d:54:7a:75",
+    "comment": "ESP芯片物联网模块-espressif方案-WiFi智能单品",
+    "tagname": "ESP模块"
+   },
+   {
+    "id": 40,
+    "mac": "76:af:88:80:a9:f3",
+    "comment": "Apple-iPhone/iPad-移动设备-私有随机MAC-IPx.x.x.x",
+    "tagname": "Apple手机-150"
+   },
+   {
+    "id": 41,
+    "mac": "00:ac:bd:ab:33:76",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 42,
+    "mac": "02:d1:91:b6:a6:fe",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 43,
+    "mac": "08:4b:38:76:ad:4c",
+    "comment": "Android-安卓终端-主机名android-xxxx-IPx.x.x.x",
+    "tagname": "Android-174"
+   },
+   {
+    "id": 44,
+    "mac": "10:b6:fe:8e:f9:23",
+    "comment": "未知厂商终端-IPx.x.x.x",
+    "tagname": "终端-169"
+   },
+   {
+    "id": 45,
+    "mac": "16:a3:19:e4:cc:3f",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 46,
+    "mac": "20:65:83:37:c0:5b",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 47,
+    "mac": "22:7e:4d:75:f6:23",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 48,
+    "mac": "2a:bd:d6:69:24:a9",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 49,
+    "mac": "2a:ff:f2:c9:47:0c",
+    "comment": "未知厂商终端-IPx.x.x.x",
+    "tagname": "终端-176"
+   },
+   {
+    "id": 50,
+    "mac": "2e:38:ce:f3:eb:41",
+    "comment": "OPPO厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-OPPO"
+   },
+   {
+    "id": 51,
+    "mac": "34:12:c4:83:11:47",
+    "comment": "未知厂商终端-主机名Z11-IPx.x.x.x",
+    "tagname": "终端-Z11"
+   },
+   {
+    "id": 52,
+    "mac": "34:d3:33:38:d1:cf",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 53,
+    "mac": "36:f5:ce:c4:22:f3",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 54,
+    "mac": "42:82:88:39:ad:cb",
+    "comment": "Huawei厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Huawei"
+   },
+   {
+    "id": 55,
+    "mac": "42:0c:ba:16:6b:02",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 56,
+    "mac": "48:32:0b:78:83:9a",
+    "comment": "TP-Link-TL-XDR3050易展版-无线路由AP-IPx.x.x.x",
+    "tagname": "AP167-TPLink"
+   },
+   {
+    "id": 57,
+    "mac": "4e:19:36:16:66:d7",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 58,
+    "mac": "5e:e1:89:c1:56:08",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 59,
+    "mac": "62:f7:2a:f8:e5:8b",
+    "comment": "Redmi厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Redmi"
+   },
+   {
+    "id": 60,
+    "mac": "66:32:ee:49:e2:1d",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 61,
+    "mac": "6a:02:c7:45:e3:c7",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 62,
+    "mac": "6a:e2:1f:14:b8:f6",
+    "comment": "Redmi厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Redmi"
+   },
+   {
+    "id": 63,
+    "mac": "6c:cc:16:ce:10:e5",
+    "comment": "TP-Link-TL-XDR3050易展版-无线路由AP-IPx.x.x.x",
+    "tagname": "AP166-TPLink"
+   },
+   {
+    "id": 64,
+    "mac": "86:71:f5:0a:8a:b6",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 65,
+    "mac": "94:4c:fd:15:c1:b6",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 66,
+    "mac": "ae:f1:ed:82:d2:6f",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 67,
+    "mac": "b6:ef:5e:1a:21:e1",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 68,
+    "mac": "b8:ec:a6:6c:4a:a7",
+    "comment": "OPPO-品牌终端-主机名Z6-IPx.x.x.x",
+    "tagname": "OPPO-Z6"
+   },
+   {
+    "id": 69,
+    "mac": "c6:44:e7:f9:51:c0",
+    "comment": "Redmi厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Redmi"
+   },
+   {
+    "id": 70,
+    "mac": "ca:db:58:70:46:78",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 71,
+    "mac": "ce:29:f7:fa:bf:b8",
+    "comment": "未知厂商终端-私有随机MAC-IPx.x.x.x",
+    "tagname": "终端-157"
+   },
+   {
+    "id": 72,
+    "mac": "da:04:6b:ed:49:1f",
+    "comment": "Apple厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Apple"
+   },
+   {
+    "id": 73,
+    "mac": "de:ae:ec:b6:d4:4e",
+    "comment": "Unknown厂商设备-历史离线终端-曾用IPx.x.x.x",
+    "tagname": "离线-Unknown"
+   },
+   {
+    "id": 74,
+    "mac": "fe:e2:15:de:68:73",
+    "comment": "Apple-移动设备-私有随机MAC-IPx.x.x.x",
+    "tagname": "Apple设备-170"
+   },
+   {
+    "id": 75,
+    "mac": "98:cb:db:12:3f:ad",
+    "comment": "",
+    "tagname": "Surface-Pro-4"
+   }
+  ],
+  "total": 75
+ }
+}

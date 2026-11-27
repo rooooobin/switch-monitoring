@@ -27,7 +27,7 @@ func TestLiveIkuaiDNATCreateDelete(t *testing.T) {
 		t.Fatalf("GetDNATRules: %v", err)
 	}
 	spec := DNATRuleSpec{
-		Tagname:  "pi-live-test",
+		Name:     "pi-live-test",
 		Comment:  "in+out 中文 test",
 		Protocol: "tcp",
 		WanPort:  "19999",
@@ -60,8 +60,8 @@ func TestLiveIkuaiDNATCreateDelete(t *testing.T) {
 	if created == nil {
 		t.Fatalf("created rule %d not found", id)
 	}
-	if created.Tagname() != spec.Tagname {
-		t.Fatalf("tagname = %q, want %q", created.Tagname(), spec.Tagname)
+	if created.Tagname() != spec.Name {
+		t.Fatalf("tagname = %q, want %q", created.Tagname(), spec.Name)
 	}
 	if created.Comment() != spec.Comment {
 		t.Fatalf("comment = %q, want %q", created.Comment(), spec.Comment)

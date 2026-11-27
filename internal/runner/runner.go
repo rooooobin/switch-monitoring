@@ -330,6 +330,7 @@ func (r *Runner) RunLoop(once bool) {
 	go r.runXiaoduHealthLoop(ctx)
 	go r.runDuerOSSkillServer(ctx)
 	go r.runAlertWebhook(ctx)
+	go r.runDeviceLoop(ctx)
 
 	isManual := false
 	for {
@@ -399,12 +400,29 @@ func (r *Runner) pollTelegramCommands(ctx context.Context) {
 				offset = update.UpdateID + 1
 			}
 
+			// Inline-button presses come before text so a callback is never
+			// mistaken for rename input.
+			if update.CallbackQuery != nil {
+				r.handleDeviceCallback(ctx, client, update.CallbackQuery)
+				continue
+			}
+
 			if update.Message == nil || update.Message.Text == "" {
 				continue
 			}
 
 			text := strings.TrimSpace(update.Message.Text)
 			chatIDStr := strconv.FormatInt(update.Message.Chat.ID, 10)
+
+			isCommand := strings.HasPrefix(text, "/")
+			// A chat with a pending rename consumes the next non-command text.
+			if !isCommand && r.hasPendingRename(update.Message.Chat.ID) {
+				if !r.isAuthorizedTelegramChat(update.Message.Chat.ID) {
+					continue
+				}
+				r.handlePendingRenameText(ctx, client, chatIDStr, text, update.Message.Chat.ID, update.Message.ReplyToMessage)
+				continue
+			}
 
 			if strings.HasPrefix(text, "/check") {
 				if !r.isAuthorizedTelegramChat(update.Message.Chat.ID) {
@@ -427,6 +445,12 @@ func (r *Runner) pollTelegramCommands(ctx context.Context) {
 					continue
 				}
 				r.handleIkuaiTelegram(ctx, client, chatIDStr, text, update.Message.Chat.ID)
+			} else if isDeviceCommand(text) {
+				if !r.isAuthorizedTelegramChat(update.Message.Chat.ID) {
+					slog.Warn("Received device command from unauthorized telegram chat", "chat_id", update.Message.Chat.ID, "command", text)
+					continue
+				}
+				r.handleDeviceTelegram(ctx, client, chatIDStr, text, update.Message.Chat.ID)
 			} else if isMihomoCommand(text) {
 				if !r.isAuthorizedTelegramChat(update.Message.Chat.ID) {
 					slog.Warn("Received mihomo command from unauthorized telegram chat", "chat_id", update.Message.Chat.ID, "command", text)

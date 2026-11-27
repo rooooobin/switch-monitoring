@@ -20,6 +20,7 @@ Optional integrations: **iKuai** router DNAT control, **Mihomo** (Clash Meta) pr
 - Telegram Bot API notifications with optional HTTP proxy support
 - **Telegram command support** — trigger checks and control integrations from your bot
 - **iKuai integration** — list/add/edit/delete/enable/disable DNAT port-mapping rules (iKuai 3.x and 4.x API compatible)
+- **iKuai LAN device management** — see every device's name, IP, MAC, today's traffic, live rate and online time; block/unblock (permanent or timed with auto-restore) and rename from Telegram with inline buttons or the CLI; get a push when a new device joins
 - **Mihomo (Clash Meta) integration** — list/switch/test proxy latency from Telegram or CLI
 - **LLM usage** — DeepSeek balance and 百炼 (DashScope) spend/tokens via Telegram or CLI
 - **Xiaodu smart speaker integration** — DLNA playback control, DuerOS TTS/voice commands, alert TTS, online probe, BDUSS health check, cloud IP auto-discovery
@@ -89,6 +90,13 @@ switch-monitor --config config.yaml ikuai enable-dnat <id>
 switch-monitor --config config.yaml ikuai add-dnat <name> <wan_port> <lan_addr> <lan_port> [tcp|udp|tcp+udp] [comment...]
 switch-monitor --config config.yaml ikuai edit-dnat <id> wan=8080 comment="new comment"
 switch-monitor --config config.yaml ikuai del-dnat <id> [id...]
+switch-monitor --config config.yaml ikuai devices [keyword]
+switch-monitor --config config.yaml ikuai device <name|ip|mac>
+switch-monitor --config config.yaml ikuai device-block <name|ip|mac> [30m|2h|22:30]
+switch-monitor --config config.yaml ikuai device-unblock <name|ip|mac>
+switch-monitor --config config.yaml ikuai device-rename <name|ip|mac> <new-name>
+switch-monitor --config config.yaml ikuai device-blocked
+switch-monitor --config config.yaml ikuai device-alert-test <name|ip|mac>   # test push with buttons
 switch-monitor --config config.yaml mihomo list-proxy [target]
 switch-monitor --config config.yaml mihomo set-proxy <name> [target]
 switch-monitor --config config.yaml xiaodu status
@@ -171,6 +179,13 @@ Commands are only accepted from `chat_id`s listed in `telegram.recipients`.
 | `/edit_dnat <id> [name=] [wan=] [lan=] [lanport=] [proto=] [comment=]` | Change only the fields you pass |
 | `/del_dnat <id> [id...]` | Ask to delete rule(s); confirm with `/del_dnat_confirm <id> ...` |
 | `/dnat_help` | Show iKuai command syntax |
+| `/devices [keyword]` | LAN devices sorted by today's traffic, one tappable button per device (paginated, 15 per page) |
+| `/device <name\|ip\|mac>` | Device card: name, IP, MAC, today's + session traffic, live rate, online time, block state |
+| `/device_block <device> [duration]` | Block internet access; no duration = permanent. `30m`, `2h`, `1h30m`, `1d`, bare minutes, or `HH:MM` (until that clock time) |
+| `/device_unblock <device>` | Restore internet access |
+| `/device_rename <device> <new-name>` | Rename (written to iKuai 终端名称管理) |
+| `/device_blocked` | All blocked devices, including offline ones, each with a 恢复 button |
+| `/device_help` | Device-management usage (Chinese) |
 | `/list_proxy [target]` | List Mihomo selector outbounds |
 | `/set_proxy <name> [target]` | Switch Mihomo selector to `<name>`; `target` limits it to one device |
 | `/delay_proxy <name>` | Test proxy latency (ms) |
@@ -202,8 +217,15 @@ del_dnat_confirm - Confirm deletion requested by /del_dnat
 dnat_help - Show iKuai port mapping command usage
 enable_dnat - Enable an iKuai port mapping rule (use: /enable_dnat <id>)
 disable_dnat - Disable an iKuai port mapping rule (use: /disable_dnat <id>)
-list_proxy - List Mihomo selector outbounds
-set_proxy - Switch Mihomo selector (use: /set_proxy <name> [target])
+devices - 局域网设备列表（可加关键词：/devices tv），按今日流量排序，可点击查看详情
+device - 设备详情：名称、IP、MAC、流量、在线时长、断网状态（用法：/device <名称|IP|MAC>）
+device_block - 断网（用法：/device_block <设备> [30m|2h|22:30]，不带时长为永久）
+device_unblock - 恢复联网（用法：/device_unblock <设备>）
+device_rename - 改名，写入 iKuai 终端名称管理（用法：/device_rename <设备> <新名称>）
+device_blocked - 已断网设备列表（含离线），可一键恢复
+device_help - 局域网设备管理用法说明
+list_proxy - List Mihomo selector outbounds (optionally: /list_proxy <target>)
+set_proxy - Switch Mihomo selector (use: /set_proxy <name> [target]; omit target for all)
 delay_proxy - Test proxy latency in ms (use: /delay_proxy <name>)
 xiaodu_status - Xiaodu speaker status (volume, playback, DuerOS config)
 xiaodu_volume - Set Xiaodu volume (use: /xiaodu_volume <0-100>)
@@ -215,9 +237,9 @@ xiaodu_pause - Pause playback
 xiaodu_tts - Speak text via DuerOS TTS (use: /xiaodu_tts <text>)
 xiaodu_say - Send voice command (e.g. "现在几点了")
 xiaodu_probe - Check Xiaodu DLNA reachability
-xiaodu_bduss_check - Validate DuerOS BDUSS credentials
 xiaodu_discover - Resolve the Xiaodu speaker's current LAN IP from the cloud
 xiaodu_skill_status - Show DuerOS AI skill webhook status
+xiaodu_bduss_check - Validate DuerOS BDUSS credentials
 llm_usage - Show DeepSeek + 百炼 usage
 deepseek_balance - Show DeepSeek balance only
 bailian_usage - Show Bailian usage only
@@ -294,6 +316,99 @@ iKuai's own limits (verified against 4.0.x):
 - Protocol must be `tcp`, `udp` or `tcp+udp`; `interface` defaults to `all`.
 - Invalid input is validated locally, so a typo produces a readable message instead of
   `3001 请求参数不合法`. Router-side errors (e.g. `端口冲突`) are passed through unchanged.
+
+### iKuai LAN devices
+
+Monitor and manage the devices on your LAN using only what iKuai already provides:
+
+| Capability | iKuai API |
+|---|---|
+| Name, IP, MAC, today's traffic, live rate, session totals, online time | 终端监控 `monitor_lanip` |
+| Rename | 终端名称管理 `mac_comment` |
+| Block / unblock | MAC 访问控制 `acl_mac` (blacklist mode) |
+| Hostname fallback | DHCP leases `dhcp_lease` |
+
+Replies, buttons and pushes are in **Chinese**; command names stay English (Telegram only allows
+`a-z`, `0-9` and `_`). Requires `ikuai.enabled` **and** `ikuai.devices.enabled`.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `ikuai.devices.enabled` | `false` | Master switch for commands, the CLI and the background poller |
+| `ikuai.devices.new_device_alert` | `true` | Push 🆕 when a MAC is seen for the first time |
+| `ikuai.devices.poll_interval_seconds` | `60` | Background poll period (floor: 15 s) |
+| `ikuai.devices.state_file` | `<log_dir>/ikuai_known_devices.json` | Known-device file used for new-device detection |
+| `ikuai.devices.timezone` | system | Display timezone and `HH:MM` duration interpretation, e.g. `Asia/Shanghai` |
+| `ikuai.devices.protected` | `[]` | Devices that can never be blocked (MAC or IPv4 entries). The host switch-monitor runs on is always protected. |
+
+Hot-reloadable like the rest of the file. `protected` entries must be a MAC or IPv4 address and
+`timezone` must load, otherwise the config is rejected (a bad reload keeps the previous config).
+
+#### Picking a device
+
+Every command takes a **target**: a MAC (`aa:bb:cc:dd:ee:ff`, `AA-BB-CC-DD-EE-FF` or 12 hex digits — works
+even when the device is offline), an IPv4 address (exact), or a name/hostname (exact match first, then a
+unique substring across display names, 终端名称管理 names, hostnames, DHCP hostnames and block rules).
+If several devices match, nothing is done and up to 10 tappable candidates are listed instead.
+
+#### Durations
+
+`30m`, `2h`, `1h30m`, `1d`, a bare number (minutes), or `HH:MM` meaning "until the next occurrence of
+that wall-clock time" in `ikuai.devices.timezone`. Range: 1 minute – 7 days; longer blocks must be permanent.
+
+#### How blocking works
+
+- A block is a `acl_mac` rule in iKuai's **blacklist** mode. It only cuts internet access; LAN traffic
+  is unaffected. The global blacklist/whitelist mode is never changed automatically — in whitelist mode
+  the bot refuses and tells you to switch mode in **策略中心 → MAC访问控制**.
+- Rules created by switch-monitor are named `sm<mac>` and carry the comment `switch-monitor` (permanent)
+  or `switch-monitor-until-<UTC time>` (timed). The expiry therefore lives on the router and survives
+  restarts or running the CLI from another machine.
+- **Unblock** deletes switch-monitor's own rule. A *manual* single-MAC rule you added in iKuai is only
+  **disabled**, never deleted; a manual rule covering several MACs is left alone and reported, because
+  disabling it would unblock the other devices too.
+- Blocked devices keep working inside the LAN. If an already-established connection stays up after a
+  block, it ends with the connection; new connections are refused.
+
+#### Inline buttons
+
+`callback_data` is `dv:<action>:<mac12>[:<arg>]` (≤ 64 bytes). The device card offers 🚫 断网, ⏱ 30分钟 /
+1小时 / 2小时, ✏️ 改名 and 🔄 刷新 (or ✅ 恢复联网 while blocked); protected devices get no block buttons.
+✏️ 改名 sends a ForceReply prompt — the next non-command text in that chat (within 5 minutes) becomes
+the new name. Callbacks are accepted from authorized chats only and are always acknowledged first so the
+button stops spinning; "message is not modified" is treated as success.
+
+#### Pushes
+
+- **🆕 New device** — the first time an unknown MAC appears in 终端监控 (one push per MAC, with 🚫 断网,
+  ⏱ 1小时, ✏️ 改名 and 📋 详情 buttons). A locally-administered (random/private) MAC is flagged. More than
+  10 new MACs in one round produce a single summary instead of a flood.
+- **✅ Timed block expired** — "X 定时断网已到期，已恢复联网".
+- Buttons go only to the bot that polls commands (the first recipient) when `listen_commands` is on;
+  other recipients get the text plus the equivalent command hints. Telegram only, never email.
+
+On the first round with no state file, every MAC the router already knows (online devices, DHCP
+leases, 终端名称管理, block rules) is recorded silently without pushing. The file is written only when
+a new device appears (temp file + rename, mode 0600) to spare SD cards. A corrupt file is moved aside
+to `.corrupt-<timestamp>` and rebuilt.
+
+#### CLI
+
+`ikuai devices [keyword]`, `ikuai device <target>`, `ikuai device-block <target> [duration]`,
+`ikuai device-unblock <target>`, `ikuai device-rename <target> <new-name>`, `ikuai device-blocked`,
+`ikuai device-alert-test <target>` (sends a 🧪 test push so you can try the buttons). Any failure exits
+non-zero; an ambiguous target prints the candidates and fails.
+
+#### Limitations
+
+- Timed restores run in the daemon, so they are accurate to one poll interval and need the service
+  running; a block that expired while the service was down is cleaned up on the next round.
+- Online state, traffic and uptime come from iKuai's terminal table, which can keep stale ARP entries
+  (an offline device may still be listed with an old uptime).
+- New devices are detected by MAC only; devices using rotating private MACs will trigger a push
+  each time they rotate.
+- iKuai's vendor/model identification is heuristic and shown for reference only.
+- Adding a block rule makes iKuai auto-create a 终端名称管理 entry named after the rule; it is harmless
+  and left behind when the rule is removed.
 
 ### Mihomo (Clash Meta)
 

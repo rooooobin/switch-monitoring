@@ -6,7 +6,9 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -128,10 +130,116 @@ func (w *WebhookConfig) MaxBodyBytesOrDefault() int64 {
 
 // IkuaiConfig holds settings for an iKuai router.
 type IkuaiConfig struct {
-	Enabled  bool   `yaml:"enabled"`
-	URL      string `yaml:"url"`
-	Username string `yaml:"username"`
-	Password string `yaml:"password"`
+	Enabled  bool                `yaml:"enabled"`
+	URL      string              `yaml:"url"`
+	Username string              `yaml:"username"`
+	Password string              `yaml:"password"`
+	Devices  *IkuaiDevicesConfig `yaml:"devices"`
+}
+
+// IkuaiDevicesConfig enables LAN device monitoring/management (终端监控 +
+// MAC 访问控制 + 终端名称管理) behind Telegram commands, the CLI and a
+// background poller. Hot-reloadable like the rest of the file.
+type IkuaiDevicesConfig struct {
+	Enabled         bool     `yaml:"enabled"`
+	NewDeviceAlert  bool     `yaml:"new_device_alert"`
+	PollIntervalSec int      `yaml:"poll_interval_seconds"`
+	StateFile       string   `yaml:"state_file"`
+	Timezone        string   `yaml:"timezone"`
+	Protected       []string `yaml:"protected"`
+}
+
+// MinIkuaiDevicesPollSeconds is the floor for poll_interval_seconds; polling
+// the router more often than this only adds load without useful freshness.
+const MinIkuaiDevicesPollSeconds = 15
+
+// PollInterval returns the poller period with the minimum applied.
+func (d *IkuaiDevicesConfig) PollInterval() time.Duration {
+	sec := 60
+	if d != nil && d.PollIntervalSec > 0 {
+		sec = d.PollIntervalSec
+	}
+	if sec < MinIkuaiDevicesPollSeconds {
+		sec = MinIkuaiDevicesPollSeconds
+	}
+	return time.Duration(sec) * time.Second
+}
+
+// StateFilePath returns the known-devices file, defaulting to
+// <log_dir>/ikuai_known_devices.json.
+func (d *IkuaiDevicesConfig) StateFilePath(logDir string) string {
+	if d != nil && strings.TrimSpace(d.StateFile) != "" {
+		return strings.TrimSpace(d.StateFile)
+	}
+	return filepath.Join(logDir, "ikuai_known_devices.json")
+}
+
+// Location resolves the display timezone, falling back to fallbackTZ.
+func (d *IkuaiDevicesConfig) Location(fallbackTZ string) *time.Location {
+	name := ""
+	if d != nil {
+		name = d.Timezone
+	}
+	return resolveTimezone(name, fallbackTZ)
+}
+
+// IsProtected reports whether mac (normalised elsewhere) or ip is in the
+// protected list. Entries are MACs or IPv4 addresses.
+func (d *IkuaiDevicesConfig) IsProtected(mac, ip string) bool {
+	if d == nil {
+		return false
+	}
+	for _, p := range d.Protected {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if m := normalizeMACForConfig(p); m != "" && m == normalizeMACForConfig(mac) {
+			return true
+		}
+		if a := net.ParseIP(p); a != nil && a.Equal(net.ParseIP(ip)) {
+			return true
+		}
+	}
+	return false
+}
+
+// validateIkuaiDevices checks the devices section when it is enabled.
+func validateIkuaiDevices(d *IkuaiDevicesConfig) error {
+	if d == nil || !d.Enabled {
+		return nil
+	}
+	for _, p := range d.Protected {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			return fmt.Errorf("ikuai.devices.protected contains an empty entry")
+		}
+		if normalizeMACForConfig(p) == "" && net.ParseIP(p) == nil {
+			return fmt.Errorf("ikuai.devices.protected: %q is neither a MAC address nor an IP address", p)
+		}
+	}
+	if tz := strings.TrimSpace(d.Timezone); tz != "" {
+		if _, err := time.LoadLocation(tz); err != nil {
+			return fmt.Errorf("ikuai.devices.timezone: %w", err)
+		}
+	}
+	return nil
+}
+
+// normalizeMACForConfig accepts the same MAC spellings as adapter.NormalizeMAC
+// without importing the adapter package.
+func normalizeMACForConfig(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	s = strings.NewReplacer(":", "", "-", "", ".", "", " ", "").Replace(s)
+	if len(s) != 12 {
+		return ""
+	}
+	for _, r := range s {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f') {
+			return ""
+		}
+	}
+	return s
 }
 
 // XiaoduConfig holds settings for a Xiaodu smart speaker (DLNA + optional DuerOS cloud).
@@ -314,6 +422,14 @@ type rawYAML struct {
 		URL      string `yaml:"url"`
 		Username string `yaml:"username"`
 		Password string `yaml:"password"`
+		Devices  *struct {
+			Enabled         bool     `yaml:"enabled"`
+			NewDeviceAlert  bool     `yaml:"new_device_alert"`
+			PollIntervalSec int      `yaml:"poll_interval_seconds"`
+			StateFile       string   `yaml:"state_file"`
+			Timezone        string   `yaml:"timezone"`
+			Protected       []string `yaml:"protected"`
+		} `yaml:"devices"`
 	} `yaml:"ikuai"`
 	Webhook *struct {
 		Enabled              bool   `yaml:"enabled"`
@@ -564,6 +680,16 @@ func LoadConfig(path string) (*MonitorConfig, error) {
 			Username: raw.Ikuai.Username,
 			Password: raw.Ikuai.Password,
 		}
+		if raw.Ikuai.Devices != nil {
+			cfg.Ikuai.Devices = &IkuaiDevicesConfig{
+				Enabled:         raw.Ikuai.Devices.Enabled,
+				NewDeviceAlert:  raw.Ikuai.Devices.NewDeviceAlert,
+				PollIntervalSec: raw.Ikuai.Devices.PollIntervalSec,
+				StateFile:       strings.TrimSpace(raw.Ikuai.Devices.StateFile),
+				Timezone:        strings.TrimSpace(raw.Ikuai.Devices.Timezone),
+				Protected:       trimStringSlice(raw.Ikuai.Devices.Protected),
+			}
+		}
 	}
 
 	if raw.Xiaodu != nil {
@@ -726,8 +852,24 @@ func LoadConfig(path string) (*MonitorConfig, error) {
 	if err := validateCalendar(cfg.Calendar); err != nil {
 		return nil, err
 	}
+	if err := validateIkuaiDevices(cfg.IkuaiDevices()); err != nil {
+		return nil, err
+	}
 
 	return cfg, nil
+}
+
+// IkuaiDevices returns the devices section, or nil when absent.
+func (m *MonitorConfig) IkuaiDevices() *IkuaiDevicesConfig {
+	if m == nil || m.Ikuai == nil {
+		return nil
+	}
+	return m.Ikuai.Devices
+}
+
+// IkuaiDevicesEnabled reports whether device management is switched on.
+func (m *MonitorConfig) IkuaiDevicesEnabled() bool {
+	return m != nil && m.Ikuai != nil && m.Ikuai.Enabled && m.Ikuai.Devices != nil && m.Ikuai.Devices.Enabled
 }
 
 // validateWebhook refuses configurations that would expose an unauthenticated
